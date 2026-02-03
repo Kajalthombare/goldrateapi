@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Gold Rate</title>
+  <style>
+    body {
+      font-family: Arial;
+      max-width: 420px;
+      margin: 40px auto;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+    }
+    .rate {
+      font-size: 20px;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+    .previous {
+      color: #555;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 16px;
+    }
+    button {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>Gold Rate (Malaysia)</h2>
+
+  <!-- API Rate -->
+  <div class="rate" id="apiRate">Loading…</div>
+
+  <!-- Previous Client Rate -->
+  <div class="previous" id="clientRate"></div>
+
+  <p>Do you want to update the rate?</p>
+  <button onclick="showInput()">Yes</button>
+  <button onclick="keepApi()">No</button>
+
+  <div id="inputBox" style="display:none;">
+    <input
+      type="number"
+      id="newRate"
+      placeholder="Enter new rate (RM / gram)"
+      step="0.01"
+    />
+    <button onclick="saveClientRate()">Save</button>
+  </div>
+
+  <p id="status"></p>
+
+  <script>
+    function loadRates() {
+      fetch("/campaign-rate")
+        .then(r => r.json())
+        .then(d => {
+          if (d.api_rate) {
+            document.getElementById("apiRate").innerText =
+              "Today's Gold Rate: RM " + d.api_rate + " / gram";
+          }
+
+          if (d.client_rate) {
+            document.getElementById("clientRate").innerText =
+              "Previously set client rate: RM " + d.client_rate + " / gram";
+            document.getElementById("newRate").value = d.client_rate;
+          } else {
+            document.getElementById("clientRate").innerText =
+              "No client rate set yet (using API rate)";
+          }
+        });
+    }
+
+    function showInput() {
+      document.getElementById("inputBox").style.display = "block";
+    }
+
+    function keepApi() {
+      fetch("/set-client-rate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+      document.getElementById("status").innerText = "Using API rate";
+    }
+
+    function saveClientRate() {
+      const rate = document.getElementById("newRate").value;
+
+      fetch("/set-client-rate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rate: parseFloat(rate) })
+      })
+      .then(() => {
+        document.getElementById("status").innerText = "Rate updated successfully";
+        loadRates();
+      });
+    }
+
+    // Load rates on page load
+    loadRates();
+  </script>
+
+</body>
+</html>
